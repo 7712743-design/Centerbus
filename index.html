@@ -95,7 +95,7 @@
   <div style="height:12px"></div>
   <div class="row" style="margin-bottom:10px">
     <button onclick="allBoard()">全部設為搭車、體溫 O</button>
-    <span class="usual">體溫正常點 O；點 X 時再填寫體溫。按「現在」記錄當下時間</span>
+    <span class="usual">體溫正常點 O，會自動帶入上車時間（可再修改）；點 X 時再填寫體溫。下車按「現在」記錄時間</span>
   </div>
   <div id="list"><div class="loading">載入中…</div></div>
 
@@ -312,7 +312,7 @@ function card(p){
                onchange="setF('${n}','temp',this.value)" placeholder="體溫">` : ''}</div></div>
       <div class="f"><label>上車時間 ${p.usualAm?`<span class="usual">（平常 ${esc(p.usualAm)}）</span>`:''}</label><div class="row">
         <input type="time" value="${esc(r.am)}" onchange="setF('${n}','am',this.value)">
-        <button onclick="stamp('${n}','am')">現在</button></div></div>`
+</div></div>`
       : `<div class="f full"><div class="warn amber" style="margin-top:0">上午自行接送：體溫、上車時間免填，列為出席</div></div>`}
       ${pmBus ? `<div class="f"><label>下車時間 ${p.usualPm?`<span class="usual">（平常 ${esc(p.usualPm)}）</span>`:''}</label><div class="row">
         <input type="time" value="${esc(r.pm)}" onchange="setF('${n}','pm',this.value)">
@@ -353,6 +353,12 @@ function setF(name, k, v){
   DATA[name][k] = v;
   if (!DATA[name].statusPm) DATA[name].statusPm = '搭車';
   if (k === 'am' && v && autoBoard(name)) { render(); return; }
+  // 點體溫 O 時，上車時間還沒填就自動帶入現在時間（之後仍可手動修改）
+  if (k === 'judge' && v === 'O' && !DATA[name].am) {
+    const d = new Date();
+    DATA[name].am = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    if (autoBoard(name)) { render(); return; }
+  }
   if (k === 'status' && v === '自行接送') { quickSave(name, '上午自行接送，列為出席'); render(); return; }
   setDirty(true); render();
 }
