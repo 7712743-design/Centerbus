@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>交通車清點</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f2440">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="交通車清點">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  :root{--bg:#f6f3ee;--card:#fff;--ink:#2b2b2b;--mute:#8a8578;--line:#e4ded3;
+        --navy:#1f2440;--red:#c0392b;--blue:#2563a6;--green:#2e7d4f;--amber:#b7791f;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-size:15px}
+  header{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  header h1{font-size:17px;margin:0;flex:1;border-left:4px solid #e0a53a;padding-left:8px}
+  main{max-width:760px;margin:0 auto;padding:12px 12px 90px}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;overflow-x:auto}
+  .tab{flex:1;min-width:110px;border:1px solid var(--line);background:#faf8f4;border-radius:10px;padding:8px;text-align:center;cursor:pointer}
+  .tab b{display:block;font-size:15px}.tab small{color:var(--mute)}
+  .tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}.tab.on small{color:#cfd3e6}
+  input[type=date],input[type=month],input[type=time],input[type=number],input[type=text],select,textarea{
+    border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:15px;background:#fcfbf8;font-family:inherit}
+  button{font-family:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;padding:7px 11px;font-size:14px}
+  button.pri{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .stat{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--mute);border-radius:10px;padding:8px 6px;text-align:center}
+  .stat b{display:block;font-size:22px}.stat small{color:var(--mute);font-size:12px}
+  .s-on{border-top-color:var(--green)}.s-on b{color:var(--green)}
+  .s-fev{border-top-color:var(--red)}.s-fev b{color:var(--red)}
+  .s-off{border-top-color:var(--blue)}.s-off b{color:var(--blue)}
+  .s-home{border-top-color:var(--navy)}
+  .s-late{border-top-color:var(--amber)}.s-late b{color:var(--amber)}
+  .p{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .p.fever{border:2px solid var(--red);background:#fff6f5}
+  .p.off{opacity:.75}
+  .p h3{margin:0;font-size:17px;flex:1}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .seg button{border:0;border-radius:0;padding:6px 10px;background:#faf8f4}
+  .seg button.on{background:var(--navy);color:#fff}
+  .ox{display:inline-flex;gap:6px}
+  .ox button{width:52px;font-size:18px;font-weight:bold;padding:5px 0}
+  .ox button.onO{background:var(--green);color:#fff;border-color:var(--green)}
+  .ox button.onX{background:var(--red);color:#fff;border-color:var(--red)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .f label{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+  .f .row{flex-wrap:nowrap}
+  .f input[type=number]{width:84px}.f input[type=time]{flex:1;min-width:0}
+  .badge{display:inline-block;min-width:28px;text-align:center;border-radius:6px;padding:3px 6px;font-weight:bold}
+  .bO{background:#e7f4ec;color:var(--green)}.bX{background:var(--red);color:#fff}
+  .warn{margin-top:8px;padding:7px 9px;border-radius:8px;font-size:13px}
+  .warn.red{background:var(--red);color:#fff}.warn.amber{background:#fdf3e1;color:#8a5a12}
+  .usual{font-size:12px;color:var(--mute)}
+  .full{grid-column:1/-1}
+  .rules{font-size:12.5px;color:#6b5f45;background:#fffaf0;border:1px solid #efe3c8;border-radius:12px;padding:10px 12px;line-height:1.7}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;z-index:6}
+  .bar .msg{font-size:13px;color:var(--mute);flex:1;max-width:420px}
+  .bar .msg.dirty{color:var(--amber);font-weight:bold}
+  .loading{text-align:center;color:var(--mute);padding:30px}
+  @media(max-width:480px){.stats{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>交通車清點</h1>
+</header>
+<main>
+  <div class="box">
+    <div class="tabs" id="tabs"></div>
+    <div class="row" style="margin-top:10px">
+      <span>日期</span>
+      <input type="date" id="date">
+      <button onclick="shiftDay(-1)">◀ 前一日</button>
+      <button onclick="shiftDay(1)">後一日 ▶</button>
+      <button onclick="goToday()">今日</button>
+      <b id="dow" style="margin-left:auto;color:#8a5a12"></b>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <b id="escortLabel" style="width:100%;font-size:13px;color:var(--mute)">跟車人員</b>
+      <span>上午</span>
+      <input type="text" id="escortAm" style="flex:1;min-width:120px" placeholder="上午跟車人員">
+      <span>下午</span>
+      <input type="text" id="escortPm" style="flex:1;min-width:120px" placeholder="下午跟車人員">
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div style="height:12px"></div>
+  <div class="row" style="margin-bottom:10px">
+    <button onclick="allBoard()">全部設為搭車、體溫 O</button>
+    <span class="usual">體溫正常點 O；點 X 時再填寫體溫。按「現在」記錄當下時間</span>
+  </div>
+  <div id="list"><div class="loading">載入中…</div></div>
+
+  <div class="rules">
+    ◎體溫：額溫37.5°C以下打O。額溫37.5°C或耳溫38°C以上打X，請當場轉告家長處理，且勿上車。<br>
+    ◎搭車時間為實際到家時間，如與平常有所落差（達20分鐘以上），需回報中心。<br>
+    ◎自行接送或請假者，於欄位畫/。<br>
+    ◎每月繳回表單給予主管確認核章。
+  </div>
+
+  <div class="box" style="margin-top:12px">
+    <b>月報表</b>
+    <div class="row" style="margin-top:8px">
+      <input type="month" id="month">
+      <button class="pri" onclick="report()">產生月報表</button>
+      <span id="repMsg" class="usual"></span>
+    </div>
+    <div class="usual" style="margin-top:6px">會在試算表新增一個分頁，格式同紙本，可直接列印或匯出 PDF 給主管核章。</div>
+  </div>
+</main>
+
+<div id="net" style="display:none;position:fixed;left:0;right:0;bottom:62px;z-index:6;background:#fdf3e1;color:#8a5a12;border-top:1px solid #efe3c8;padding:6px 14px;font-size:13px;text-align:center"></div>
+<div class="bar">
+  <span class="msg" id="msg">尚未儲存</span>
+  <button class="pri" style="padding:10px 26px;font-size:16px" onclick="save()">儲 存</button>
+</div>
+
+<script>
+/* ── 獨立網頁版：透過網址呼叫 Google Apps Script（不需要登入 Google，不受多帳號影響）── */
+const API_URL = 'https://script.google.com/macros/s/AKfycbzIIlWdxuBKpAIheCoykBRHS3ds7o8qvX1lJisSWWOJcaQOhEc6W7Pax5cxjdYVfSLs/exec';
+async function callServer(fn, args){
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 簡單請求，不會觸發 CORS 預檢
+    body: JSON.stringify({ fn, args })
+  });
+  let out;
+  try { out = await res.json(); } catch (e) { throw new Error('伺服器沒有回應正確資料（請確認 Apps Script 已部署為「所有人」）'); }
+  if (!out.ok) throw new Error(out.error);
+  return out.data;
+}
+// 與原本 google.script.run 相同的寫法，下面的程式不用改
+const google = { script: { get run(){
+  let ok = () => {}, fail = () => {};
+  const r = { withSuccessHandler(f){ ok = f; return r; }, withFailureHandler(f){ fail = f; return r; } };
+  ['getInit', 'getDay', 'saveDay', 'makeMonthlyReport'].forEach(n => {
+    r[n] = (...a) => { callServer(n, a).then(d => ok(d), e => fail(e)); };
+  });
+  return r;
+} } };
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+<script>
+let INIT = null, CAR = null, DATA = {}, DIRTY = false;
+const $ = id => document.getElementById(id);
+const pad2 = n => String(n).padStart(2,'0');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// 本機儲存；瀏覽器不允許 localStorage 時改用記憶體（關掉頁面就會消失）
+const MEM = {};
+function store(k, v){
+  try { if (v === undefined) return localStorage.getItem(k) ?? MEM[k] ?? null; localStorage.setItem(k, v); MEM[k] = v; }
+  catch (e) { if (v === undefined) return MEM[k] ?? null; MEM[k] = v; }
+}
+
+google.script.run
+  .withSuccessHandler(d => { store('tc_init', JSON.stringify(d)); init(d); })
+  .withFailureHandler(e => {
+    const c = store('tc_init');
+    if (!c) return err(e);
+    const d = JSON.parse(c), t = new Date();
+    d.today = t.getFullYear() + '-' + pad2(t.getMonth()+1) + '-' + pad2(t.getDate());
+    init(d);
+  })
+  .getInit();
+
+function init(d){
+  INIT = d;
+  setInterval(flush, 15000);
+  window.addEventListener('online', flush);
+  flush();
+  $('escortAm').oninput = $('escortPm').oninput = () => setDirty(true);
+  $('date').value = d.today;
+  $('month').value = d.today.slice(0,7);
+  $('date').onchange = load;
+  CAR = store('tc_car');
+  if (!d.cars.find(c => c.car === CAR)) CAR = d.cars[0] && d.cars[0].car;
+  drawTabs(); load();
+}
+
+function drawTabs(){
+  $('tabs').innerHTML = INIT.cars.map(c =>
+    `<div class="tab ${c.car===CAR?'on':''}" onclick="pickCar('${esc(c.car)}')">
+       <b>${esc(c.car)}</b><small>${esc(c.route||'')} · ${c.passengers.length} 人</small></div>`).join('');
+}
+function pickCar(c){
+  if (DIRTY && !confirmLeave()) return;
+  CAR = c; store('tc_car', c); drawTabs(); load();
+}
+function confirmLeave(){ return window.confirm('有尚未儲存的資料，確定要離開嗎？'); }
+
+function shiftDay(n){
+  if (DIRTY && !confirmLeave()) return;
+  const d = new Date($('date').value + 'T00:00:00'); d.setDate(d.getDate()+n);
+  $('date').value = d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); load();
+}
+function goToday(){ if (DIRTY && !confirmLeave()) return; $('date').value = INIT.today; load(); }
+
+function load(){
+  const date = $('date').value;
+  $('dow').textContent = '星期' + '日一二三四五六'[new Date(date+'T00:00:00').getDay()];
+  $('list').innerHTML = '<div class="loading">載入中…</div>';
+  const key = 'tc_day_' + date + '|' + CAR;
+  google.script.run.withSuccessHandler(rec => {
+    store(key, JSON.stringify(rec));
+    applyDay(overlayQueue(rec, date, CAR), date, Object.keys(rec).length ? '已載入 ' + date + ' 的紀錄' : '這天還沒有紀錄');
+  }).withFailureHandler(() => {
+    let rec = {}; try { rec = JSON.parse(store(key) || '{}'); } catch (e) {}
+    applyDay(overlayQueue(rec, date, CAR), date, '⚠ 目前離線，顯示本機資料');
+  }).getDay(date, CAR);
+}
+
+/* 把還沒上傳的資料疊到畫面上 */
+function overlayQueue(rec, date, car){
+  const out = Object.assign({}, rec);
+  qGet().filter(q => q.date === date && q.car === car).forEach(q => q.items.forEach(it => {
+    out[it.name] = Object.assign({}, it, {escortAm: q.escortAm, escortPm: q.escortPm});
+  }));
+  return out;
+}
+
+function applyDay(rec, date, text){
+    const car = carInfo();
+    DATA = {};
+    car.passengers.forEach(p => {
+      DATA[p.name] = Object.assign({status:'', statusPm:'搭車', method:'額溫', temp:'', am:'', pm:'', judge:'', note:''}, rec[p.name] || {});
+      if (DATA[p.name].statusPm === '請假' && DATA[p.name].status !== '請假') DATA[p.name].statusPm = '搭車';
+    });
+    const vals = Object.values(rec);
+    const sAm = vals.map(x => x.escortAm).find(Boolean), sPm = vals.map(x => x.escortPm).find(Boolean);
+    $('escortAm').value = sAm || (vals.length ? '' : store('tc_escortAm_' + CAR)) || '';
+    $('escortPm').value = sPm || (vals.length ? '' : store('tc_escortPm_' + CAR)) || '';
+    $('escortLabel').textContent = CAR + ' 跟車人員（多人以頓號分隔）';
+    setDirty(false, text);
+    render();
+}
+
+const carInfo = () => INIT.cars.find(c => c.car === CAR);
+
+function judge(r){
+  if (r.status && r.status !== '搭車') return '/';
+  return r.judge === 'X' ? 'X' : (r.judge === 'O' || r.judge === '0') ? 'O' : '';
+}
+function mins(t){ if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; }
+function late(actual, usual){
+  const a = mins(actual), u = mins(usual);
+  return a!=null && u!=null && Math.abs(a-u) >= INIT.rules.late ? a-u : 0;
+}
+
+function render(){
+  const car = carInfo();
+  $('list').innerHTML = car.passengers.map(p => card(p)).join('');
+  stats();
+}
+
+function card(p){
+  const r = DATA[p.name], j = judge(r), leave = r.status === '請假';
+  const amBus = r.status === '搭車', pmBus = !leave && r.statusPm !== '自行接送';
+  const n = esc(p.name);
+  const lateAm = amBus ? late(r.am, p.usualAm) : 0, latePm = (r.status && pmBus) ? late(r.pm, p.usualPm) : 0;
+  const seg = ['搭車','自行接送','請假'].map(s =>
+    `<button class="${r.status===s?'on':''}" onclick="setF('${n}','status','${s}')">${s}</button>`).join('');
+  const segPm = ['搭車','自行接送'].map(s =>
+    `<button class="${(r.statusPm||'搭車')===s?'on':''}" onclick="setF('${n}','statusPm','${s}')">${s}</button>`).join('');
+  let body = '';
+  if (leave) {
+    body = `<div class="warn amber">請假：體溫、時間欄位記為「/」</div>`;
+  } else if (r.status) {
+    body = `<div class="row" style="margin-top:8px"><span class="usual" style="width:34px">下午</span><div class="seg">${segPm}</div></div>
+    <div class="grid">
+      ${amBus ? `<div class="f"><label>體溫</label><div class="row">
+        <div class="ox">
+          <button class="${j==='O'?'onO':''}" onclick="setF('${n}','judge','O')">O</button>
+          <button class="${j==='X'?'onX':''}" onclick="setF('${n}','judge','X')">X</button>
+        </div>
+        ${j==='X' ? `<select onchange="setF('${n}','method',this.value)">
+          <option ${r.method!=='耳溫'?'selected':''}>額溫</option><option ${r.method==='耳溫'?'selected':''}>耳溫</option></select>
+        <input type="number" step="0.1" min="34" max="43" inputmode="decimal" value="${esc(r.temp)}"
+               onchange="setF('${n}','temp',this.value)" placeholder="體溫">` : ''}</div></div>
+      <div class="f"><label>上車時間 ${p.usualAm?`<span class="usual">（平常 ${esc(p.usualAm)}）</span>`:''}</label><div class="row">
+        <input type="time" value="${esc(r.am)}" onchange="setF('${n}','am',this.value)">
+        <button onclick="stamp('${n}','am')">現在</button></div></div>`
+      : `<div class="f full"><div class="warn amber" style="margin-top:0">上午自行接送：體溫、上車時間免填，列為出席</div></div>`}
+      ${pmBus ? `<div class="f"><label>下車時間 ${p.usualPm?`<span class="usual">（平常 ${esc(p.usualPm)}）</span>`:''}</label><div class="row">
+        <input type="time" value="${esc(r.pm)}" onchange="setF('${n}','pm',this.value)">
+        <button onclick="stamp('${n}','pm')">現在</button></div></div>`
+      : `<div class="f full"><div class="warn amber" style="margin-top:0">下午自行接送：下車時間免填</div></div>`}
+    </div>
+    ${j==='X' ? `<div class="warn red">⚠ 體溫異常${r.temp ? '（' + esc(r.method||'額溫') + ' ' + esc(r.temp) + '°C）' : '，請填寫體溫'}：請當場轉告家長處理，且勿上車</div>` : ''}
+    ${lateAm ? `<div class="warn amber">上車時間與平常相差 ${Math.abs(lateAm)} 分鐘，需回報中心</div>` : ''}
+    ${latePm ? `<div class="warn amber">下車時間與平常相差 ${Math.abs(latePm)} 分鐘，需回報中心</div>` : ''}`;
+  }
+  return `<div class="p ${j==='X'?'fever':''} ${leave?'off':''}">
+    <div class="row"><h3>${n}</h3><span class="usual">上午</span><div class="seg">${seg}</div></div>
+    ${body}
+    ${r.status ? `<div class="f" style="margin-top:10px"><input type="text" style="width:100%" placeholder="備註（選填）"
+       value="${esc(r.note)}" onchange="setF('${n}','note',this.value)"></div>` : ''}
+  </div>`;
+}
+
+function stats(){
+  const car = carInfo(), rs = car.passengers.map(p => ({p, r: DATA[p.name]}));
+  const on = rs.filter(x => x.r.status==='搭車' && judge(x.r)!=='X').length;
+  const fev = rs.filter(x => judge(x.r)==='X').length;
+  const self = rs.filter(x => x.r.status==='自行接送').length;
+  const leave = rs.filter(x => x.r.status==='請假').length;
+  const pmBus = r => r.status && r.status!=='請假' && r.statusPm!=='自行接送';
+  const home = rs.filter(x => pmBus(x.r) && x.r.pm).length;
+  const lt = rs.filter(x => (x.r.status==='搭車' && late(x.r.am,x.p.usualAm)) || (pmBus(x.r) && late(x.r.pm,x.p.usualPm))).length;
+  $('stats').innerHTML = `
+    <div class="stat s-on"><b>${on}</b><small>上午搭車 / ${car.passengers.length}</small></div>
+    <div class="stat s-fev"><b>${fev}</b><small>體溫異常</small></div>
+    <div class="stat s-off"><b>${self}</b><small>上午自行接送</small></div>
+    <div class="stat s-off"><b>${leave}</b><small>請假</small></div>
+    <div class="stat s-home"><b>${home}</b><small>已到家</small></div>
+    <div class="stat s-late"><b>${lt}</b><small>時間落差</small></div>`;
+}
+
+function setF(name, k, v){
+  DATA[name][k] = v;
+  if (!DATA[name].statusPm) DATA[name].statusPm = '搭車';
+  if (k === 'am' && v && autoBoard(name)) { render(); return; }
+  if (k === 'status' && v === '自行接送') { quickSave(name, '上午自行接送，列為出席'); render(); return; }
+  setDirty(true); render();
+}
+
+/* 填上車時間 → 自動設為搭車、體溫 O，並立即儲存（值周日誌會自動讀到） */
+function autoBoard(name){
+  const r = DATA[name];
+  r.status = '搭車';
+  if (r.judge === 'X') {
+    setDirty(true);
+    $('msg').textContent = '⚠ ' + name + ' 體溫為 X，不應上車，未自動儲存';
+    return false;
+  }
+  if (!r.judge) r.judge = 'O';
+  quickSave(name, '上車 ' + r.am);
+  return true;
+}
+
+/* 只儲存這一位學員 */
+function quickSave(name, label){
+  const r = DATA[name];
+  enqueue({date: $('date').value, car: CAR, items: [Object.assign({name}, r)],
+           escortAm: $('escortAm').value.trim(), escortPm: $('escortPm').value.trim()});
+  $('msg').textContent = '✓ ' + name + ' ' + label + '，已存在本機' + (navigator.onLine ? '，上傳中…' : '（離線，恢復網路後自動上傳）');
+}
+function stamp(name, k){ const d = new Date(); setF(name, k, pad2(d.getHours())+':'+pad2(d.getMinutes())); }
+function allBoard(){ Object.values(DATA).forEach(r => { if(!r.status) r.status = '搭車'; if(r.status==='搭車' && !judge(r)) r.judge = 'O'; }); setDirty(true); render(); }
+
+function setDirty(v, text){
+  DIRTY = v;
+  $('msg').textContent = v ? '● 有變更尚未儲存' : (text || '已儲存');
+  $('msg').className = 'msg' + (v ? ' dirty' : '');
+}
+window.addEventListener('beforeunload', e => { if (DIRTY || qGet().length) { e.preventDefault(); e.returnValue=''; } });
+
+function save(){
+  const items = Object.entries(DATA).filter(([n,r]) => r.status).map(([name,r]) => Object.assign({name}, r));
+  const escortAm = $('escortAm').value.trim(), escortPm = $('escortPm').value.trim();
+  if (!escortAm && !escortPm) { $('msg').textContent = '請先填寫上午或下午跟車人員'; $('escortAm').focus(); return; }
+  if (!items.length) { $('msg').textContent = '請至少為一位選擇「搭車／自行接送／請假」'; return; }
+  const noTemp = items.filter(r => judge(r)==='X' && (r.temp==='' || r.temp==null)).map(r => r.name);
+  if (noTemp.length) { $('msg').textContent = noTemp.join('、') + ' 體溫為 X，請填寫體溫'; return; }
+  const fever = items.filter(r => judge(r)==='X').map(r => r.name);
+  if (fever.length && !window.confirm(fever.join('、') + ' 體溫為 X，確認已轉告家長且未上車？')) return;
+  if (escortAm) store('tc_escortAm_' + CAR, escortAm);
+  if (escortPm) store('tc_escortPm_' + CAR, escortPm);
+  enqueue({date: $('date').value, car: CAR, items, escortAm, escortPm});
+  setDirty(false, '✓ 已存在本機' + (navigator.onLine ? '，上傳中…' : '（離線，恢復網路後自動上傳）'));
+}
+
+/* ── 離線佇列：先存本機，有網路時依序上傳 ── */
+var FLUSHING = false;
+function qGet(){ try { return JSON.parse(store('tc_queue') || '[]'); } catch (e) { return []; } }
+function qSet(q){ store('tc_queue', JSON.stringify(q)); updNet(); }
+function enqueue(payload){
+  const q = qGet(); q.push(payload); qSet(q);
+  // 同步更新本機快取，離線重新整理日期也看得到
+  const key = 'tc_day_' + payload.date + '|' + payload.car;
+  let rec = {}; try { rec = JSON.parse(store(key) || '{}'); } catch (e) {}
+  payload.items.forEach(it => { rec[it.name] = Object.assign({}, it, {escortAm: payload.escortAm, escortPm: payload.escortPm}); });
+  store(key, JSON.stringify(rec));
+  flush();
+}
+function flush(){
+  if (FLUSHING) return;
+  const q = qGet();
+  if (!q.length) { updNet(); return; }
+  FLUSHING = true;
+  google.script.run
+    .withSuccessHandler(() => {
+      const q2 = qGet(); q2.shift(); qSet(q2); FLUSHING = false;
+      if (!q2.length) $('msg').textContent = '✓ 全部資料已上傳，值周日誌會自動同步';
+      flush();
+    })
+    .withFailureHandler(e => { FLUSHING = false; updNet(e); })
+    .saveDay(q[0]);
+}
+function updNet(e){
+  const n = qGet().length, el = $('net');
+  if (!n) { el.textContent = ''; el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.textContent = (navigator.onLine ? '⏳ ' : '📴 離線中，') + n + ' 筆待上傳' +
+    (e && navigator.onLine ? '（上傳失敗，稍後重試：' + (e.message || e) + '）' : '，恢復網路後會自動上傳');
+}
+
+function report(){
+  const m = $('month').value; if (!m) return;
+  $('repMsg').textContent = '產生中…';
+  google.script.run.withSuccessHandler(r => {
+    $('repMsg').innerHTML = `完成：<a href="${r.url}" target="_blank">開啟「${esc(r.name)}」</a>`;
+  }).withFailureHandler(e => { $('repMsg').textContent = '失敗：' + e.message; }).makeMonthlyReport(CAR, m);
+}
+
+function err(e){ $('msg').textContent = '錯誤：' + (e && e.message || e); $('list').querySelector('.loading') && ($('list').innerHTML = '<div class="loading">' + esc(e.message||e) + '</div>'); }
+
+</script>
+</body>
+</html>
