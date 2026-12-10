@@ -337,10 +337,12 @@ function card(p){
                onchange="setF('${n}','temp',this.value)" placeholder="體溫">` : ''}</div></div>
       <div class="f"><label>上車時間 ${p.usualAm?`<span class="usual">（平常 ${esc(p.usualAm)}）</span>`:''}</label><div class="row">
         <input type="time" value="${esc(r.am)}" onchange="setF('${n}','am',this.value)">
+        ${r.am ? `<button onclick="setF('${n}','am','')" aria-label="清除上車時間">✕ 清除</button>` : ''}
 </div></div>`
       : `<div class="f full"><div class="warn amber" style="margin-top:0">上午自行接送：體溫、上車時間免填，列為出席</div></div>`}
       ${pmBus ? `<div class="f"><label>下車時間 ${p.usualPm?`<span class="usual">（平常 ${esc(p.usualPm)}）</span>`:''}</label><div class="row">
         <input type="time" value="${esc(r.pm)}" onchange="setF('${n}','pm',this.value)">
+        ${r.pm ? `<button onclick="setF('${n}','pm','')" aria-label="清除下車時間">✕</button>` : ''}
         <button onclick="stamp('${n}','pm')">現在</button></div></div>`
       : `<div class="f full"><div class="warn amber" style="margin-top:0">下午自行接送：下車時間免填</div></div>`}
     </div>
@@ -385,6 +387,18 @@ function setF(name, k, v){
     if (autoBoard(name)) { render(); return; }
   }
   if (k === 'status' && v === '自行接送') { quickSave(name, '上午自行接送，列為出席'); render(); return; }
+  // 改成體溫 X：不能上車，已填的上車時間自動清除；填好體溫後自動儲存
+  if (k === 'judge' && v === 'X') {
+    const had = !!DATA[name].am;
+    DATA[name].am = '';
+    setDirty(true); render();
+    $('msg').textContent = '⚠ ' + name + ' 體溫 X' + (had ? '，已清除上車時間' : '') + '，請填寫體溫';
+    return;
+  }
+  if (k === 'temp' && v !== '' && DATA[name].judge === 'X') { quickSave(name, '體溫 X（' + v + '°C）已記錄'); render(); return; }
+  // 清除上車時間：體溫是 O 時直接儲存（值周日誌的已上車標記會跟著移除）
+  if (k === 'am' && !v && DATA[name].judge !== 'X') { quickSave(name, '已清除上車時間'); render(); return; }
+  if (k === 'pm' && !v) { quickSave(name, '已清除下車時間'); render(); return; }
   setDirty(true); render();
 }
 
@@ -393,8 +407,9 @@ function autoBoard(name){
   const r = DATA[name];
   r.status = '搭車';
   if (r.judge === 'X') {
+    r.am = ''; // 體溫 X 不能上車，不記錄上車時間
     setDirty(true);
-    $('msg').textContent = '⚠ ' + name + ' 體溫為 X，不應上車，未自動儲存';
+    $('msg').textContent = '⚠ ' + name + ' 體溫為 X，不應上車，上車時間未記錄';
     return false;
   }
   if (!r.judge) r.judge = 'O';
@@ -458,7 +473,16 @@ function flush(){
       if (!q2.length) $('msg').textContent = '✓ 全部資料已上傳，值周日誌會自動同步';
       flush();
     })
-    .withFailureHandler(e => { FLUSHING = false; updNet(e); })
+    .withFailureHandler(e => {
+      FLUSHING = false;
+      // 資料本身有問題（例如體溫 X 沒填體溫）：這筆不再重送，避免後面的資料卡住
+      if (e && /體溫為 X|日期格式/.test(e.message || '')) {
+        const q2 = qGet(); q2.shift(); qSet(q2);
+        $('msg').textContent = '⚠ 有一筆沒存成功：' + e.message + '，請補填後再按「儲存」';
+        setDirty(true); flush(); return;
+      }
+      updNet(e);
+    })
     .saveDay(q[0]);
 }
 function updNet(e){
