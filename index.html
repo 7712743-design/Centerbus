@@ -123,18 +123,43 @@
   <button class="pri" style="padding:10px 26px;font-size:16px" onclick="save()">儲 存</button>
 </div>
 
+<div class="modal" id="keyModal" style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20">
+  <div style="background:#fff;border-radius:14px;padding:18px;width:min(90vw,360px)">
+    <b style="font-size:17px">交通車清點</b>
+    <p id="keyMsg" style="font-size:14px;color:#6b5f45;margin:8px 0">請輸入通行碼（只需要輸入一次，這支手機會記住）</p>
+    <input id="keyInput" type="password" autocomplete="off" style="width:100%;font-size:17px;padding:9px;border:1px solid #e4ded3;border-radius:8px">
+    <button class="pri" style="width:100%;margin-top:10px;padding:11px;font-size:16px" onclick="saveKey()">確定</button>
+  </div>
+</div>
 <script>
 /* ── 獨立網頁版：透過網址呼叫 Google Apps Script（不需要登入 Google，不受多帳號影響）── */
-const API_URL = 'https://script.google.com/macros/s/AKfycbzIIlWdxuBKpAIheCoykBRHS3ds7o8qvX1lJisSWWOJcaQOhEc6W7Pax5cxjdYVfSLs/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxnAG2SgpKL0ty2hIMJbvKNPY34e1lgJYbWBDwnwQ3VZauRwcz2CEC7eLHWLzAoXtPQ/exec';
+function appKey(){ try { return localStorage.getItem('tc_key') || ''; } catch (e) { return ''; } }
+function showKeyPrompt(msg){
+  if (msg) document.getElementById('keyMsg').textContent = msg;
+  document.getElementById('keyModal').style.display = 'flex';
+  setTimeout(() => document.getElementById('keyInput').focus(), 50);
+}
+function saveKey(){
+  const v = document.getElementById('keyInput').value.trim();
+  if (!v) return;
+  try { localStorage.setItem('tc_key', v); } catch (e) {}
+  location.reload();
+}
 async function callServer(fn, args){
+  const key = appKey();
+  if (!key) { showKeyPrompt(); throw new Error('請先輸入通行碼'); }
   const res = await fetch(API_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 簡單請求，不會觸發 CORS 預檢
-    body: JSON.stringify({ fn, args })
+    body: JSON.stringify({ fn, args, key })
   });
   let out;
   try { out = await res.json(); } catch (e) { throw new Error('伺服器沒有回應正確資料（請確認 Apps Script 已部署為「所有人」）'); }
-  if (!out.ok) throw new Error(out.error);
+  if (!out.ok) {
+    if (/通行碼/.test(out.error)) showKeyPrompt(out.error.indexOf('錯誤') >= 0 ? '通行碼錯誤，請重新輸入' : out.error);
+    throw new Error(out.error);
+  }
   return out.data;
 }
 // 與原本 google.script.run 相同的寫法，下面的程式不用改
