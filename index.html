@@ -85,9 +85,11 @@
     <div class="row" style="margin-top:10px">
       <b id="escortLabel" style="width:100%;font-size:13px;color:var(--mute)">跟車人員</b>
       <span>上午</span>
-      <input type="text" id="escortAm" style="flex:1;min-width:120px" placeholder="上午跟車人員">
+      <input type="text" id="escortAm" style="flex:1;min-width:100px" placeholder="上午跟車人員（可手打）">
+      <select class="staffPick" data-target="escortAm" style="width:92px" aria-label="選擇上午跟車人員"></select>
       <span>下午</span>
-      <input type="text" id="escortPm" style="flex:1;min-width:120px" placeholder="下午跟車人員">
+      <input type="text" id="escortPm" style="flex:1;min-width:100px" placeholder="下午跟車人員（可手打）">
+      <select class="staffPick" data-target="escortPm" style="width:92px" aria-label="選擇下午跟車人員"></select>
     </div>
   </div>
 
@@ -197,8 +199,27 @@ google.script.run
   })
   .getInit();
 
+/* 跟車人員選單：值周日誌的工作人員名單，扣除許勝順、楊學書、陳淑梅（人員異動時改這裡） */
+const ESCORT_STAFF = ['盧秀華', '林欣汶', '陳芳儀', '黃佳琪', '蔡靜梅', '謝莉納', '周明珠', '林怡秀',
+  '施宜瑩', '陳宥綸', '蔣麗兒', '黃巧羽', '施佩君', '洪昇諭', '林佳亨'];
+function initStaffPick(){
+  document.querySelectorAll('.staffPick').forEach(sel => {
+    sel.innerHTML = '<option value="">＋選擇</option>' + ESCORT_STAFF.map(n => `<option>${n}</option>`).join('');
+    sel.onchange = () => {
+      const inp = $(sel.dataset.target), name = sel.value;
+      sel.value = '';
+      if (!name) return;
+      const list = inp.value.split(/[、,，\s]+/).filter(Boolean);
+      if (!list.includes(name)) list.push(name); // 選了會加在後面，多人用頓號分隔
+      inp.value = list.join('、');
+      inp.dispatchEvent(new Event('input'));
+    };
+  });
+}
+
 function init(d){
   INIT = d;
+  initStaffPick();
   setInterval(flush, 15000);
   window.addEventListener('online', flush);
   flush();
