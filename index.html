@@ -132,7 +132,7 @@
 <div class="modal" id="keyModal" style="position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20">
   <div style="background:#fff;border-radius:14px;padding:18px;width:min(90vw,360px)">
     <b style="font-size:17px">交通車清點</b>
-    <p id="keyMsg" style="font-size:14px;color:#6b5f45;margin:8px 0">請輸入通行碼（只需要輸入一次，這支手機會記住）</p>
+    <p id="keyMsg" style="font-size:14px;color:#6b5f45;margin:8px 0">請輸入通行碼（每次打開都需要輸入）</p>
     <input id="keyInput" type="password" autocomplete="off" style="width:100%;font-size:17px;padding:9px;border:1px solid #e4ded3;border-radius:8px">
     <button class="pri" style="width:100%;margin-top:10px;padding:11px;font-size:16px" onclick="saveKey()">確定</button>
   </div>
@@ -140,7 +140,7 @@
 <script>
 /* ── 獨立網頁版：透過網址呼叫 Google Apps Script（不需要登入 Google，不受多帳號影響）── */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxnAG2SgpKL0ty2hIMJbvKNPY34e1lgJYbWBDwnwQ3VZauRwcz2CEC7eLHWLzAoXtPQ/exec';
-function appKey(){ try { return localStorage.getItem('tc_key') || ''; } catch (e) { return ''; } }
+function appKey(){ try { return sessionStorage.getItem('tc_key') || ''; } catch (e) { return ''; } }
 function showKeyPrompt(msg){
   if (msg) document.getElementById('keyMsg').textContent = msg;
   document.getElementById('keyModal').style.display = 'flex';
@@ -149,7 +149,7 @@ function showKeyPrompt(msg){
 function saveKey(){
   const v = document.getElementById('keyInput').value.trim();
   if (!v) return;
-  try { localStorage.setItem('tc_key', v); } catch (e) {}
+  try { sessionStorage.setItem('tc_key', v); } catch (e) {}
   location.reload();
 }
 async function callServer(fn, args){
@@ -177,6 +177,7 @@ const google = { script: { get run(){
   });
   return r;
 } } };
+try { localStorage.removeItem('tc_key'); } catch (e) {} // 舊版會記住安全碼，這裡清掉
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script>
