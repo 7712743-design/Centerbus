@@ -1,12 +1,12 @@
 {
-  "name": "工作人員體溫",
-  "short_name": "工作人員體溫",
-  "description": "聖母聖心啟智中心 工作人員體溫監測登記",
+  "name": "交通車清點",
+  "short_name": "交通車",
+  "description": "聖母聖心啟智中心 交通車體溫及接送時間清點",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eef3ef",
-  "theme_color": "#2d6a4f",
+  "background_color": "#f6f3ee",
+  "theme_color": "#1f2440",
   "lang": "zh-TW",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
