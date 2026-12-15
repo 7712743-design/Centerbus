@@ -218,6 +218,7 @@ function initStaffPick(){
       if (!list.includes(name)) list.push(name); // 選了會加在後面，多人用頓號分隔
       inp.value = list.join('、');
       inp.dispatchEvent(new Event('input'));
+      inp.dispatchEvent(new Event('change'));
     };
   });
 }
@@ -229,6 +230,8 @@ function init(d){
   window.addEventListener('online', flush);
   flush();
   $('escortAm').oninput = $('escortPm').oninput = () => setDirty(true);
+  // 跟車人員填好（離開輸入框或從選單選）後，自動把已填寫的學員連同跟車人員一起儲存
+  $('escortAm').onchange = $('escortPm').onchange = () => saveEscort();
   $('date').value = d.today;
   $('month').value = d.today.slice(0,7);
   $('date').onchange = load;
@@ -400,6 +403,9 @@ function setF(name, k, v){
   // 清除上車時間：體溫是 O 時直接儲存（值周日誌的已上車標記會跟著移除）
   if (k === 'am' && !v && DATA[name].judge !== 'X') { quickSave(name, '已清除上車時間'); render(); return; }
   if (k === 'pm' && !v) { quickSave(name, '已清除下車時間'); render(); return; }
+  // 下午：填下車時間、改下午搭車／自行接送 → 直接自動儲存
+  if (k === 'pm' && v) { quickSave(name, '下車 ' + v); render(); return; }
+  if (k === 'statusPm' && DATA[name].status && DATA[name].status !== '請假') { quickSave(name, '下午' + v); render(); return; }
   setDirty(true); render();
 }
 
@@ -416,6 +422,18 @@ function autoBoard(name){
   if (!r.judge) r.judge = 'O';
   quickSave(name, '上車 ' + r.am);
   return true;
+}
+
+/* 跟車人員變更：已經有填寫的學員一起存（體溫 X 但沒填體溫的先略過） */
+function saveEscort(){
+  const items = Object.entries(DATA).filter(([n, r]) => r.status && !(judge(r) === 'X' && (r.temp === '' || r.temp == null)))
+    .map(([name, r]) => Object.assign({ name }, r));
+  const escortAm = $('escortAm').value.trim(), escortPm = $('escortPm').value.trim();
+  if (escortAm) store('tc_escortAm_' + CAR, escortAm);
+  if (escortPm) store('tc_escortPm_' + CAR, escortPm);
+  if (!items.length) return; // 還沒有學員資料，等第一筆自動儲存時一起帶上
+  enqueue({ date: $('date').value, car: CAR, items, escortAm, escortPm });
+  $('msg').textContent = '✓ 跟車人員已自動儲存' + (navigator.onLine ? '，上傳中…' : '（離線，恢復網路後自動上傳）');
 }
 
 /* 只儲存這一位學員 */
