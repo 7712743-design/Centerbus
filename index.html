@@ -204,9 +204,9 @@ google.script.run
   })
   .getInit();
 
-/* 跟車人員選單：值周日誌的工作人員名單，扣除許勝順、楊學書、陳淑梅（人員異動時改這裡） */
+/* 跟車人員選單：值周日誌的工作人員名單，扣除許勝順、楊學書、陳淑梅，另加兼職的曾碧合（人員異動時改這裡） */
 const ESCORT_STAFF = ['盧秀華', '林欣汶', '陳芳儀', '黃佳琪', '蔡靜梅', '謝莉納', '周明珠', '林怡秀',
-  '施宜瑩', '陳宥綸', '蔣麗兒', '黃巧羽', '施佩君', '洪昇諭', '林佳亨'];
+  '施宜瑩', '陳宥綸', '蔣麗兒', '黃巧羽', '施佩君', '洪昇諭', '林佳亨', '曾碧合'];
 function initStaffPick(){
   document.querySelectorAll('.staffPick').forEach(sel => {
     sel.innerHTML = '<option value="">＋選擇</option>' + ESCORT_STAFF.map(n => `<option>${n}</option>`).join('');
